@@ -1,0 +1,34 @@
+- name: Deploy Kubernetes manifests on EC2
+  hosts: node
+  become: false
+  vars:
+    kubeconfig_path: /home/ubuntu/.kube/config
+    manifest_dir: /home/ubuntu/k8s
+
+  tasks:
+    - name: Create manifest directory
+      ansible.builtin.file:
+        path: "{{ manifest_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy deployment manifest
+      ansible.builtin.copy:
+        src: deployment.yaml
+        dest: "{{ manifest_dir }}/deployment.yaml"
+        mode: "0644"
+
+    - name: Copy service manifest
+      ansible.builtin.copy:
+        src: service.yaml
+        dest: "{{ manifest_dir }}/service.yaml"
+        mode: "0644"
+
+    - name: Apply Kubernetes manifests
+      kubernetes.core.k8s:
+        kubeconfig: "{{ kubeconfig_path }}"
+        state: present
+        src: "{{ item }}"
+      loop:
+        - "{{ manifest_dir }}/deployment.yaml"
+        - "{{ manifest_dir }}/service.yaml"
